@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeE 654 - 4-Stroke Engine Master Control</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Browser / HTTPS Compatibility Notice (hidden unless needed) -->
+    <div id="compatBanner" class="compat-banner hidden" role="alert"></div>
+
+    <!-- Top Master Header -->
+    <header class="master-header">
+      <div class="course-subtitle">AeE 654 - POWERPLANT I</div>
+      <h1 class="main-title">4 - STROKE ENGINE MASTER CONTROL</h1>
+
+      <div class="header-actions">
+        <button id="masterStopBtn" class="btn btn-danger-soft" disabled>Soft Stop All Motors</button>
+        <div class="status-pill">
+          <div id="statusDot" class="status-dot"></div>
+          <span id="statusText">USB Disconnected</span>
+        </div>
+        <button id="connectBtn" class="btn btn-connect-outline">Connect USB</button>
+      </div>
+    </header>
+
+    <!-- Dual Motor Control Cards -->
+    <section class="controls-grid">
+      <!-- Left Card: Crankshaft DC Motor -->
+      <div class="card">
+        <div class="card-header-centered">
+          <div class="card-title-centered">CRANKSHAFT DC MOTOR</div>
+          <span class="pin-badge">Arduino Pin 5 • Kickstart + Auto-PID</span>
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-top">
+            <span>Target Power Slider</span>
+            <span class="slider-val" id="motorSliderLabel">0% (0 PWM)</span>
+          </div>
+          <input type="range" id="motorSlider" min="0" max="255" value="0" disabled />
+
+          <div class="ramp-bar-wrap">
+            <div class="ramp-bar-labels">
+              <span id="motorRampLeftLabel">Manual Soft-Ramp Output:</span>
+              <span id="motorLiveRampText">0% (Stopped)</span>
+            </div>
+            <div class="ramp-track">
+              <div class="ramp-fill" id="motorRampBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="preset-section-label">Auto-PID RPM Presets (80 RPM Min Floor)</div>
+        <div class="preset-row">
+          <button class="btn-preset motor-preset" data-rpm="80" disabled>
+            80 RPM
+            <small>PID Start</small>
+          </button>
+          <button class="btn-preset motor-preset" data-rpm="100" disabled>
+            100 RPM
+            <small>PID Lock</small>
+          </button>
+          <button class="btn-preset motor-preset" data-rpm="130" disabled>
+            130 RPM
+            <small>PID Lock</small>
+          </button>
+          <button class="btn-card-stop" id="motorStopBtn" disabled>
+            Soft Stop (0)
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Card: Peristaltic Oil Pump -->
+      <div class="card">
+        <div class="card-header-centered">
+          <div class="card-title-centered">PERISTALTIC OIL PUMP</div>
+          <span class="pin-badge">Arduino Pin 4 • 100Hz Soft PWM</span>
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-top">
+            <span>Pump Flow Speed Slider</span>
+            <span class="slider-val" id="pumpSliderLabel">0% (0 PWM)</span>
+          </div>
+          <input type="range" id="pumpSlider" min="0" max="255" value="0" disabled />
+
+          <div class="ramp-bar-wrap">
+            <div class="ramp-bar-labels">
+              <span id="pumpStatusLeftLabel">Live Soft-Ramp Output:</span>
+              <span id="pumpLiveRampText">0% (Stopped)</span>
+            </div>
+            <div class="ramp-track">
+              <div class="ramp-fill" id="pumpRampBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="preset-section-label">Timed Lubrication Presets</div>
+        <div class="preset-row pump-grid">
+          <button class="btn-preset" id="pump30sBtn" disabled>
+            30 Sec Pump
+            <small id="pump30sSub">One-Shot Prime</small>
+          </button>
+          <button class="btn-preset" id="pumpCycleBtn" disabled>
+            5s Every 1 Min
+            <small id="pumpCycleSub">Auto Lube Loop</small>
+          </button>
+          <button class="btn-card-stop" id="pumpStopBtn" disabled>
+            Stop Pump
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Telemetry Card -->
+    <section class="card">
+      <div class="telemetry-header">
+        <div class="hall-pulse-indicator">
+          <span id="sparkDot" class="spark-dot"></span>
+          <span>Pin 2 Hall (1:1 Cam)</span>
+        </div>
+        <div class="telemetry-title">LIVE HALL EFFECT RPM TELEMETRY</div>
+        <div class="telemetry-actions">
+          <span class="samples-text">Samples: <strong id="sampleCount" class="sample-count-num">0</strong></span>
+          <button id="clearLogBtn" class="btn-clear">Clear</button>
+          <button id="exportCsvBtn" class="btn btn-export">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">CRANKSHAFT SPEED</div>
+          <div class="kpi-value" id="crankRpmVal">0</div>
+          <div class="kpi-unit">RPM (2 Crank Revs / 1 Cam Pass)</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">CAMSHAFT SPEED</div>
+          <div class="kpi-value" id="camRpmVal">0</div>
+          <div class="kpi-unit">RPM (1:1 Camshaft Pass)</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">DELTA RPM (Δ)</div>
+          <div class="kpi-value" id="deltaRpmVal">0</div>
+          <div class="kpi-unit">RPM Change</div>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Timestamp</th>
+              <th>Interval (ms)</th>
+              <th>Cam RPM</th>
+              <th>Crank RPM</th>
+              <th>Delta RPM</th>
+            </tr>
+          </thead>
+          <tbody id="telemetryTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>
